@@ -1,0 +1,17 @@
+{
+  "provides": "luau",
+  "version": "0.751-1",
+  "authors": ["Dalibor Drevojanek <me@dalibor.codes>"],
+  "langrev": "1",
+  "sources": ["src/**"],
+  "linklib-dir": "libs",
+  "targets": {
+    "windows-x64": {
+      "linked-libraries": ["luau", "msvcrt"],
+      "wincrt": "dynamic"
+    },
+    "linux-x64": {
+      "linked-libraries": ["luau", "stdc++", "m", "c"]
+    }
+  }
+}
