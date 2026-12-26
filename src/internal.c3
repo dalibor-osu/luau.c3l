@@ -142,40 +142,48 @@ macro CInt invoke(raw::LuaState* rawState, $func) {
 
     State state = { rawState, sharedOf(rawState), raw::gettop(rawState) };
     state.shared.clearPending();
-    $Typefrom($Fn::param_struct) args;
-    var $index = 1;
-    $foreach $param : $Fn::params:
-        var $Param = $Typefrom($param.type);
-        $if $Param::typeid == State*::typeid:
-            args.$eval($param.name) = &state;
-        $else
-            {
-                $Param? value = state.arg($Param, $index);
-                if (catch reason = value) {
-                    $foreach $received : $Fn::params:
-                        $if $Typefrom($received.type)::typeid == Function::typeid:
-                            if (args.$eval($received.name).ref) state.release(args.$eval($received.name));
-                        $endif
-                    $endforeach
-                    return state.shared.failWith(reason);
+    $if !$Fn::params.len:
+        return @deliver(&state, $func(), $Result, $optional, false);
+    $else
+        $Typefrom($Fn::param_struct) args;
+        var $index = 1;
+        $foreach $param : $Fn::params:
+            var $Param = $Typefrom($param.type);
+            $if $Param::typeid == State*::typeid:
+                args.$eval($param.name) = &state;
+            $else
+                {
+                    $Param? value = state.arg($Param, $index);
+                    if (catch reason = value) {
+                        $foreach $received : $Fn::params:
+                            $if $Typefrom($received.type)::typeid == Function::typeid:
+                                if (args.$eval($received.name).ref) state.release(args.$eval($received.name));
+                            $endif
+                        $endforeach
+                        return state.shared.failWith(reason);
+                    }
+                    args.$eval($param.name) = value;
                 }
-                args.$eval($param.name) = value;
-            }
-            $index++;
-        $endif
-    $endforeach
+                $index++;
+            $endif
+        $endforeach
+        var $manual = $Result::typeid == int::typeid &&& $Fn::params.len == 1 &&& $index == 1;
+        return @deliver(&state, $func(...args), $Result, $optional, $manual);
+    $endif
+}
 
+macro CInt @deliver(State* state, #call, $Result, bool $optional, bool $manual) {
     $switch:
         $case $Result::typeid == void::typeid &&& $optional:
-            if (catch reason = $func(...args)) return state.shared.failWith(reason);
+            if (catch reason = #call) return state.shared.failWith(reason);
             return 0;
         $case $Result::typeid == void::typeid:
-            $func(...args);
+            #call;
             return 0;
         $default:
-            $Result? result = $func(...args);
+            $Result? result = #call;
             if (catch reason = result) return state.shared.failWith(reason);
-            $if $Result::typeid == int::typeid &&& $Fn::params.len == 1 &&& $index == 1:
+            $if $manual:
                 assert(result >= 0, "luau: a function returned a negative result count");
                 return (CInt)result;
             $else

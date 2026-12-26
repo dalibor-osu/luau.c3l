@@ -491,3 +491,45 @@ fn void set_calls_keep_the_sandbox_locked_without_memory() @test {
         state.free();
     }
 }
+
+int pings;
+
+fn int answer() => 42;
+fn void ping() => pings++;
+fn int? answerOrFail() => pings > 100 ? BAD_INPUT~ : 43;
+fn void? alwaysFails() => BAD_INPUT~;
+fn String describe() => "no parameters";
+fn Sprite origin() => { 0, 0 };
+
+fn int? pushesNoParameterFunction(luau::State* state) {
+    state.pushFunction("answer", &answer);
+    return 1;
+}
+
+fn void exposes_functions_without_parameters() @test {
+    @withState(; luau::State* state) {
+        state.setFunction("answer", &answer)!!;
+        state.setFunction("ping", &ping)!!;
+        state.setFunction("answerOrFail", &answerOrFail)!!;
+        state.setFunction("alwaysFails", &alwaysFails)!!;
+        state.setFunction("describe", &describe)!!;
+        state.setFunction("origin", &origin)!!;
+        state.setFunction("pushesNoParameterFunction", &pushesNoParameterFunction)!!;
+        state.setMethod(Sprite, "answer", &answer)!!;
+        state.setMethod(Sprite, "getX", &Sprite.getX)!!;
+
+        pings = 0;
+        test::eq(state.eval(int, "return answer()")!!, 42);
+        test::eq(state.eval(int, "return answer(1, 2, 3)")!!, 42);
+        test::eq(state.eval(int, "ping() ping() return select('#', ping())")!!, 0);
+        test::eq(pings, 3);
+        test::eq(state.eval(int, "return answerOrFail()")!!, 43);
+        test::eq(state.eval(String, "return describe()")!!, "no parameters");
+        test::eq(state.eval(double, "return origin():getX()")!!, 0.0);
+        test::eq(state.eval(int, "return origin().answer()")!!, 42);
+        test::eq(state.eval(int, "return pushesNoParameterFunction()()")!!, 42);
+        expectError(state, "alwaysFails()", luau::RUNTIME_ERROR, "stdin:1: luau_test::BAD_INPUT");
+        pings = 101;
+        expectError(state, "answerOrFail()", luau::RUNTIME_ERROR, "stdin:1: luau_test::BAD_INPUT");
+    };
+}
