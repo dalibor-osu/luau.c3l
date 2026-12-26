@@ -1,0 +1,19 @@
+{
+  "langrev": "1",
+  "dependency-search-paths": ["../.."],
+  "dependencies": ["luau"],
+  "authors": ["Dalibor <me@dalibor.codes>"],
+  "version": "1.0.0",
+  "sources": [],
+  "test-sources": ["src/**"],
+  "build-dir": "build",
+  "output": "build",
+  "targets": {
+    "test": {
+      "type": "executable"
+    }
+  },
+  "cpu": "generic",
+  "opt": "O0",
+  "wincrt": "dynamic"
+}
