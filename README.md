@@ -156,7 +156,7 @@ Use a state on one thread at a time. Different states can run on different threa
 | Target | Status |
 |---|---|
 | windows-x64 | Tested |
-| linux-x64 | Tested in WSL, with programs compiled by c3c on Windows |
+| linux-x64 | Tested in WSL |
 
 More details about the language are in the [Luau documentation](https://luau.org/).
 
